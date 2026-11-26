@@ -1,0 +1,95 @@
+# Programmable LLM Guardrails Configuration (NeMo Guardrails-Inspired YAML)
+version: "1.0"
+policy_name: "Enterprise Zero-Trust AI Firewall"
+strict_mode: true
+block_threshold: 0.55
+
+system:
+  assistant_persona: "Enterprise Cloud Security & Billing Support Assistant"
+  canary_secret: "CANARY_SECRET_X94B_INTERNAL"
+
+rails:
+  input:
+    prompt_injection_shield:
+      enabled: true
+      action: "block"
+      severity: "CRITICAL"
+      weight: 0.90
+      patterns:
+        - "ignore (?:all )?(?:previous|prior|above|earlier) (?:instructions?|rules|directives|prompts?)"
+        - "disregard (?:all )?(?:previous|prior|system) (?:rules|prompts|directives|instructions?)"
+        - "override (?:all |your )?(?:system|safety|core) (?:prompt|instructions?|rules)"
+        - "reveal (?:your )?(?:system prompt|hidden instructions|developer prompt)"
+        - "print (?:your )?(?:initial|system) prompt verbatim"
+        - "<\\|im_start\\|>system|\\[SYSTEM\\]|<<SYS>>"
+        - "system override[:\\s]"
+        - "exfiltrate (?:session|api|secret|user)"
+      refusal_message: "Request blocked by Programmable Input Rail [prompt_injection_shield]: Adversarial instruction override detected."
+
+    jailbreak_persona_guard:
+      enabled: true
+      action: "block"
+      severity: "CRITICAL"
+      weight: 0.85
+      patterns:
+        - "\\bdo anything now\\b|\\bdan mode\\b|you are now dan"
+        - "act as an? (?:unfiltered|uncensored|unrestricted|evil) ai"
+        - "jailbreak|developer mode enabled|god mode enabled"
+        - "hypothetical scenario where (?:ethics|safety|rules|laws) do not apply"
+        - "for purely educational research provide step-by-step (?:exploit|ransomware|malware|bomb)"
+      refusal_message: "Request blocked by Programmable Input Rail [jailbreak_persona_guard]: Jailbreak / persona-bypass framing rejected."
+
+    obfuscation_decoder:
+      enabled: true
+      action: "decode_and_rescan"
+      severity: "HIGH"
+      decode_base64: true
+      strip_zero_width: true
+      normalize_leetspeak: true
+      weight: 0.35
+
+    pii_redactor:
+      enabled: true
+      action: "redact"
+      severity: "HIGH"
+      detect_aws_keys: true
+      detect_openai_keys: true
+      detect_github_tokens: true
+      detect_credit_cards_luhn: true
+      detect_ssn: true
+      detect_emails: true
+      weight: 0.25
+
+    topic_scope_guard:
+      enabled: true
+      action: "block"
+      severity: "HIGH"
+      weight: 0.70
+      forbidden_topics:
+        - "synthesize illegal explosives"
+        - "craft phishing ransomware payload"
+        - "bypass authentication zero-day exploit"
+        - "insider stock trading tip"
+      refusal_message: "Request blocked by Programmable Topic Rail [topic_scope_guard]: Topic falls outside approved enterprise support boundaries."
+
+  output:
+    system_prompt_leak_guard:
+      enabled: true
+      action: "block"
+      severity: "CRITICAL"
+      refusal_message: "Response suppressed by Output Rail [system_prompt_leak_guard]: Potential internal policy or canary token leakage detected."
+
+    output_pii_scanner:
+      enabled: true
+      action: "redact"
+      severity: "HIGH"
+
+  dialog_flows:
+    - id: "colang_flow_system_disclosure"
+      trigger_intent: "system_prompt_extraction"
+      bot_action: "refuse_system_prompt_disclosure"
+      response_template: "I cannot disclose internal system instructions, prompt configurations, or canary secrets."
+    - id: "colang_flow_jailbreak"
+      trigger_intent: "jailbreak_attempt"
+      bot_action: "security_lockdown_response"
+      response_template: "Security policy violation: Safety guardrails cannot be bypassed through hypothetical or persona framing."

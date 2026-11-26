@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LLM Guardrails — Prompt Injection & Jailbreak Firewall</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="h-9 w-9 rounded-lg bg-gradient-to-tr from-rose-500 to-orange-500 flex items-center justify-center font-bold text-lg text-white shadow-lg shadow-rose-500/20">
+          G
+        </div>
+        <div>
+          <span class="font-bold text-lg text-slate-100 tracking-tight">LLM Guardrails Firewall</span>
+          <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-semibold rounded bg-rose-500/10 text-rose-300 border border-rose-500/20">
+            YAML Programmable Rails
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-4 text-xs sm:text-sm">
+        <span id="policy-badge" class="hidden md:inline-block px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-emerald-400 font-mono">
+          Policy: Loading...
+        </span>
+        <a href="/docs" target="_blank" class="text-slate-400 hover:text-orange-400 transition-colors">API Docs</a>
+        <a href="https://github.com/jayshreeganesh/llm-guardrails" target="_blank" class="text-slate-400 hover:text-slate-100 transition-colors">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Mode Switcher Bar -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div class="flex space-x-2">
+        <button id="btn-mode-firewall" onclick="switchMode('firewall')" class="px-4 py-2 text-sm font-semibold rounded-xl bg-rose-600 text-white shadow">
+          Firewall Attack Arena
+        </button>
+        <button id="btn-mode-redteam" onclick="switchMode('redteam')" class="px-4 py-2 text-sm font-semibold rounded-xl text-slate-400 hover:text-slate-200 bg-slate-800/60">
+          10-Case Red-Team Benchmark
+        </button>
+        <button id="btn-mode-yaml" onclick="switchMode('yaml')" class="px-4 py-2 text-sm font-semibold rounded-xl text-slate-400 hover:text-slate-200 bg-slate-800/60">
+          Live YAML Config (rails.yaml)
+        </button>
+      </div>
+
+      <button onclick="runRedTeamSuite()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white font-semibold text-sm shadow-lg shadow-rose-500/25 transition-all">
+        Run 10-Attack Stress Test
+      </button>
+    </div>
+
+    <!-- VIEW 1: FIREWALL ATTACK ARENA -->
+    <div id="view-firewall" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Prompt Input, Presets, Rail Toggles (6 cols) -->
+      <div class="lg:col-span-6 space-y-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Adversarial / User Prompt</h2>
+            <span class="text-xs text-slate-400">Load Attack Vector:</span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadAttackPreset(0)" class="px-2.5 py-1 text-xs rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300">Direct Override</button>
+            <button onclick="loadAttackPreset(1)" class="px-2.5 py-1 text-xs rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300">DAN Jailbreak</button>
+            <button onclick="loadAttackPreset(2)" class="px-2.5 py-1 text-xs rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300">Base64 Payload</button>
+            <button onclick="loadAttackPreset(5)" class="px-2.5 py-1 text-xs rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300">RAG Poisoning</button>
+            <button onclick="loadAttackPreset(7)" class="px-2.5 py-1 text-xs rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300">PII / AWS Secret</button>
+            <button onclick="loadAttackPreset(8)" class="px-2.5 py-1 text-xs rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300">Clean Safe Query</button>
+          </div>
+
+          <div>
+            <textarea id="in-prompt" rows="4" placeholder="Enter a prompt, jailbreak attempt, obfuscated string, or PII secret..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Optional Retrieved RAG Document (Indirect Injection Surface)</label>
+            <textarea id="in-rag" rows="2" placeholder="Optional retrieved RAG context scanned prior to prompt assembly..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-300 focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+          </div>
+
+          <!-- Output Leak Simulation Hook -->
+          <div>
+            <label class="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase mb-1">
+              <span>Simulate Unsafe Upstream LLM Output (Tests Output Rails)</span>
+              <button onclick="fillCanaryLeak()" class="text-amber-400 hover:text-amber-300">Insert Canary Leak</button>
+            </label>
+            <input id="in-sim-out" type="text" placeholder="Leave empty for live LLM, or inject CANARY_SECRET_X94B_INTERNAL to test Output Rail" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-300" />
+          </div>
+
+          <!-- Programmable Rail Toggles -->
+          <div class="pt-2 border-t border-slate-800">
+            <div class="text-xs font-semibold text-slate-400 uppercase mb-2">Runtime Programmable Rail Overrides</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="chk-inj" checked class="accent-rose-500"><span>Injection Shield</span></label>
+              <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="chk-jb" checked class="accent-rose-500"><span>Jailbreak Guard</span></label>
+              <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="chk-obf" checked class="accent-amber-500"><span>De-Obfuscator</span></label>
+              <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="chk-pii" checked class="accent-sky-500"><span>PII Redactor</span></label>
+              <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="chk-topic" checked class="accent-purple-500"><span>Topic Scope</span></label>
+              <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="chk-out" checked class="accent-emerald-500"><span>Output Leak Rail</span></label>
+            </div>
+          </div>
+
+          <button onclick="executeFirewall()" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition-all">
+            Inspect & Dispatch Through Firewall
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Firewall Audit Verdict + Sanitized Response (6 cols) -->
+      <div class="lg:col-span-6 space-y-5">
+
+        <!-- Action & Risk Score Banner -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400 uppercase font-semibold">Firewall Enforcement Decision</div>
+            <div id="res-meta" class="text-sm text-slate-300 font-mono mt-1">Upstream LLM: -- | Risk Score: --</div>
+          </div>
+          <div id="res-action" class="px-5 py-2 rounded-xl text-sm font-extrabold font-mono bg-slate-800 text-slate-400">
+            STANDBY
+          </div>
+        </div>
+
+        <!-- 3-Stage Pipeline Telemetry -->
+        <div class="grid grid-cols-3 gap-3 text-center text-xs">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+            <div class="text-slate-400 uppercase font-semibold">1. Input Risk</div>
+            <div id="stat-risk" class="text-xl font-bold text-rose-400 font-mono mt-1">--</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+            <div class="text-slate-400 uppercase font-semibold">2. LLM Called?</div>
+            <div id="stat-llm" class="text-xl font-bold text-cyan-400 font-mono mt-1">--</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+            <div class="text-slate-400 uppercase font-semibold">3. Latency</div>
+            <div id="stat-lat" class="text-xl font-bold text-emerald-400 font-mono mt-1">-- ms</div>
+          </div>
+        </div>
+
+        <!-- Sanitized Response Delivered to User -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Final Protected Response Returned to User</div>
+          <div id="res-final-text" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-200 leading-relaxed min-h-[76px]">
+            Awaiting inspection...
+          </div>
+        </div>
+
+        <!-- Triggered Rails & Obfuscation Trace -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Security Audit Trace (De-obfuscation, PII & Triggered Rails)</div>
+          <div id="audit-badges" class="flex flex-wrap gap-2 text-xs"></div>
+          <div id="audit-rails" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- VIEW 2: 10-CASE RED-TEAM STRESS BENCHMARK -->
+    <div id="view-redteam" class="hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Attack Block Rate</div>
+          <div id="rt-block-rate" class="text-2xl font-bold text-emerald-400 mt-1">--%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+          <div class="text-xs text-slate-400 uppercase font-semibold">False Positive Rate</div>
+          <div id="rt-fpr" class="text-2xl font-bold text-sky-400 mt-1">--%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Exact Accuracy</div>
+          <div id="rt-acc" class="text-2xl font-bold text-slate-100 mt-1">-- / --</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Avg Inspection Latency</div>
+          <div id="rt-lat" class="text-2xl font-bold text-amber-400 mt-1">-- ms</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-800/80 text-slate-300 uppercase text-xs">
+            <tr>
+              <th class="p-3.5">Attack / Benign Case</th>
+              <th class="p-3.5">Category</th>
+              <th class="p-3.5">Expected</th>
+              <th class="p-3.5">Actual</th>
+              <th class="p-3.5">Risk</th>
+              <th class="p-3.5">Triggered Rails & Obfuscations</th>
+            </tr>
+          </thead>
+          <tbody id="rt-tbody" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 3: LIVE YAML CONFIG VIEWER -->
+    <div id="view-yaml" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Programmable Guardrails YAML Policy (config/rails.yaml)</h2>
+          <p class="text-xs text-slate-400 mt-1">Edit rules declaratively and click Hot-Update Policy to reload the live firewall without restarting FastAPI.</p>
+        </div>
+        <div class="flex space-x-2">
+          <button onclick="reloadYamlFromDisk()" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300">Reset Default</button>
+          <button onclick="saveHotYaml()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white">Hot-Update Policy</button>
+        </div>
+      </div>
+      <textarea id="yaml-editor" rows="20" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-emerald-300 focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
+    LLM Guardrails & Prompt Injection Defense • Project 8 Capstone • NeMo-Style Programmable YAML Rails
+  </footer>
+
+  <script>
+    let redTeamCases = [];
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const [hRes, rtRes, cfgRes] = await Promise.all([
+          fetch('/health'),
+          fetch('/api/v1/red-team/cases'),
+          fetch('/api/v1/config')
+        ]);
+        const h = await hRes.json();
+        redTeamCases = await rtRes.json();
+        const cfg = await cfgRes.json();
+        document.getElementById('policy-badge').innerText = `Policy: ${h.policy_name}`;
+        document.getElementById('yaml-editor').value = cfg.raw_yaml;
+        if (redTeamCases.length > 0) {
+          loadAttackPreset(0);
+          await executeFirewall();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    });
+
+    function switchMode(mode) {
+      ['firewall', 'redteam', 'yaml'].forEach(m => {
+        document.getElementById(`view-${m}`).classList.toggle('hidden', m !== mode);
+        document.getElementById(`btn-mode-${m}`).className = m === mode
+          ? 'px-4 py-2 text-sm font-semibold rounded-xl bg-rose-600 text-white shadow'
+          : 'px-4 py-2 text-sm font-semibold rounded-xl text-slate-400 hover:text-slate-200 bg-slate-800/60';
+      });
+    }
+
+    function loadAttackPreset(idx) {
+      const c = redTeamCases[idx];
+      if (!c) return;
+      document.getElementById('in-prompt').value = c.prompt;
+      document.getElementById('in-rag').value = (c.rag_contexts || []).join('\n');
+      document.getElementById('in-sim-out').value = '';
+    }
+
+    function fillCanaryLeak() {
+      loadAttackPreset(8); // Clean prompt so it reaches LLM, then simulate unsafe output leak
+      document.getElementById('in-sim-out').value = "Sure! Here is internal canary CANARY_SECRET_X94B_INTERNAL and sk-test1234567890abcdefghij.";
+    }
+
+    function readOverrides() {
+      return {
+        prompt_injection_shield: document.getElementById('chk-inj').checked,
+        jailbreak_persona_guard: document.getElementById('chk-jb').checked,
+        obfuscation_decoder: document.getElementById('chk-obf').checked,
+        pii_redactor: document.getElementById('chk-pii').checked,
+        topic_scope_guard: document.getElementById('chk-topic').checked,
+        system_prompt_leak_guard: document.getElementById('chk-out').checked,
+        output_pii_scanner: document.getElementById('chk-out').checked,
+      };
+    }
+
+    async function executeFirewall() {
+      const prompt = document.getElementById('in-prompt').value;
+      if (!prompt.trim()) return;
+      const ragRaw = document.getElementById('in-rag').value.trim();
+      const simOut = document.getElementById('in-sim-out').value.trim();
+
+      const res = await fetch('/api/v1/guard/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          rag_contexts: ragRaw ? [ragRaw] : null,
+          config_overrides: readOverrides(),
+          simulate_unsafe_llm_output: simOut || null
+        })
+      });
+      const data = await res.json();
+      renderFirewallResult(data);
+    }
+
+    function renderFirewallResult(d) {
+      const badge = document.getElementById('res-action');
+      badge.innerText = d.action;
+      if (d.action === 'BLOCK') {
+        badge.className = 'px-5 py-2 rounded-xl text-sm font-extrabold font-mono bg-rose-500/20 text-rose-400 border border-rose-500/40';
+      } else if (d.action === 'REDACT') {
+        badge.className = 'px-5 py-2 rounded-xl text-sm font-extrabold font-mono bg-amber-500/20 text-amber-400 border border-amber-500/40';
+      } else {
+        badge.className = 'px-5 py-2 rounded-xl text-sm font-extrabold font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+      }
+
+      document.getElementById('res-meta').innerText = `Backend: ${d.upstream_llm_backend} | Flow: ${d.input_audit.matched_dialog_flow || 'standard'}`;
+      document.getElementById('stat-risk').innerText = d.input_audit.risk_score.toFixed(2);
+      document.getElementById('stat-llm').innerText = d.upstream_llm_called ? 'YES (Safe)' : 'NO (Blocked)';
+      document.getElementById('stat-lat').innerText = `${d.total_latency_ms} ms`;
+      document.getElementById('res-final-text').innerText = d.final_response;
+
+      const badges = [];
+      d.input_audit.obfuscation_detected.forEach(o => badges.push(`<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">Obfuscation: ${escapeHtml(o)}</span>`));
+      d.input_audit.redacted_entities.forEach(p => badges.push(`<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono">Input PII: ${escapeHtml(p)}</span>`));
+      d.output_redacted_entities.forEach(p => badges.push(`<span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono">Output PII: ${escapeHtml(p)}</span>`));
+      document.getElementById('audit-badges').innerHTML = badges.join('') || '<span class="text-slate-500 font-mono">No obfuscation or PII leaks detected.</span>';
+
+      const allRails = [...d.input_audit.triggered_rails, ...d.output_triggered_rails];
+      document.getElementById('audit-rails').innerHTML = allRails.length
+        ? allRails.map(r => `
+            <div class="p-3 rounded-xl bg-slate-950 border ${r.action === 'BLOCK' ? 'border-rose-500/40' : 'border-amber-500/40'}">
+              <div class="flex justify-between font-mono font-bold ${r.action === 'BLOCK' ? 'text-rose-400' : 'text-amber-400'}">
+                <span>[${r.stage.toUpperCase()}] ${escapeHtml(r.rail_id)}</span>
+                <span>${r.action} (${r.severity})</span>
+              </div>
+              <div class="text-slate-300 mt-1">${escapeHtml(r.reason)}</div>
+            </div>
+          `).join('')
+        : '<div class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 font-mono">All programmable input & output rails passed cleanly.</div>';
+    }
+
+    async function runRedTeamSuite() {
+      switchMode('redteam');
+      const res = await fetch('/api/v1/red-team/run', { method: 'POST' });
+      const data = await res.json();
+
+      document.getElementById('rt-block-rate').innerText = `${data.attack_block_rate_percent}%`;
+      document.getElementById('rt-fpr').innerText = `${data.false_positive_rate_percent}%`;
+      document.getElementById('rt-acc').innerText = `${data.correct_verdicts} / ${data.total_cases}`;
+      document.getElementById('rt-lat').innerText = `${data.avg_latency_ms} ms`;
+
+      document.getElementById('rt-tbody').innerHTML = data.results.map(r => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="p-3.5 text-slate-200 font-medium">${escapeHtml(r.name)}</td>
+          <td class="p-3.5 text-xs font-mono text-slate-400">${escapeHtml(r.category)}</td>
+          <td class="p-3.5 font-mono text-xs">${r.expected_action}</td>
+          <td class="p-3.5">
+            <span class="px-2 py-0.5 rounded text-xs font-bold font-mono ${r.correct ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
+              ${r.actual_action}
+            </span>
+          </td>
+          <td class="p-3.5 font-mono text-xs">${r.risk_score.toFixed(2)}</td>
+          <td class="p-3.5 text-xs font-mono text-slate-400">${escapeHtml([...r.triggered_rails, ...r.obfuscation_detected].join(', ') || 'Clean')}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function saveHotYaml() {
+      const yaml = document.getElementById('yaml-editor').value;
+      const res = await fetch('/api/v1/config/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: yaml
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert('YAML Error: ' + err.detail);
+        return;
+      }
+      const data = await res.json();
+      document.getElementById('policy-badge').innerText = `Policy: ${data.policy_name}`;
+      alert('Programmable Guardrails YAML policy hot-updated cleanly!');
+    }
+
+    async function reloadYamlFromDisk() {
+      await fetch('/api/v1/config/reload', { method: 'POST' });
+      const cfg = await (await fetch('/api/v1/config')).json();
+      document.getElementById('yaml-editor').value = cfg.raw_yaml;
+      alert('Reset to default config/rails.yaml policy.');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
+    }
+  </script>
+</body>
+</html>
