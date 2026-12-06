@@ -372,8 +372,8 @@ def create_carousel():
 
     links = [
         ("GitHub Repository (YAML Guardrails + Red-Team UI)", "https://github.com/jayshreeganesh/llm-guardrails", "Complete source code, config/rails.yaml, 9/9 passing tests, Dockerfile & README."),
-        ("Interactive Red-Team Firewall Playground", "https://llm-guardrails.onrender.com/", "Launch 10-case stress benchmark, toggle rails live & inspect Canary leaks."),
-        ("Swagger OpenAPI Documentation", "https://llm-guardrails.onrender.com/docs", "REST schemas for /guard/chat, /guard/inspect, /red-team/run & /config/update.")
+        ("Interactive Red-Team Firewall Playground", "https://llm-guardrails-6xr2.onrender.com/", "Launch 10-case stress benchmark, toggle rails live & inspect Canary leaks."),
+        ("Swagger OpenAPI Documentation", "https://llm-guardrails-6xr2.onrender.com/docs", "REST schemas for /guard/chat, /guard/inspect, /red-team/run & /config/update.")
     ]
 
     for idx, (ltitle, lurl, ldesc) in enumerate(links):

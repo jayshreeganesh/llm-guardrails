@@ -5,6 +5,7 @@
 [![Policy](https://img.shields.io/badge/Rails-NeMo%20YAML%20Config-e11d48.svg)](config/rails.yaml)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg?logo=docker&logoColor=white)](Dockerfile)
 [![Tests](https://img.shields.io/badge/pytest-9%20passed-brightgreen.svg?logo=pytest)](tests/)
+[![Render](https://img.shields.io/badge/Render-Live%20Demo-46E3B7.svg?logo=render&logoColor=white)](https://llm-guardrails-6xr2.onrender.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 An **enterprise YAML-configurable AI Security Firewall (`Input Rails -> Upstream LLM -> Output Rails`)** inspired by NVIDIA NeMo Guardrails—engineered to stop **direct prompt injections, jailbreaks, Base64/zero-width/leetspeak obfuscations, indirect RAG document poisoning, PII/API secret leaks, and system prompt exfiltration** before they reach production.
@@ -51,6 +52,10 @@ flowchart LR
 ---
 
 ## 🚀 Quick Start & Tests
+
+Access the live deployment or run locally:
+- **Live Cloud Firewall Arena:** [https://llm-guardrails-6xr2.onrender.com/](https://llm-guardrails-6xr2.onrender.com/)
+- **Live Swagger API Docs:** [https://llm-guardrails-6xr2.onrender.com/docs](https://llm-guardrails-6xr2.onrender.com/docs)
 
 ```bash
 git clone https://github.com/jayshreeganesh/llm-guardrails.git
